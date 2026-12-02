@@ -1,7 +1,7 @@
 /* SAMAE Urussanga – ETAs do Interior • telas */
 'use strict';
 
-const VERSAO = '1.0';
+const VERSAO = '1.1';
 const App = { sujo: false, adminAte: 0, salvarAtual: null, pin: '', pin1: '', etapaPin: 1 };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -181,7 +181,8 @@ ROTAS.eta = {
     const ehUlt = U.ultimoDia(data), eh1 = data.endsWith('-01');
     const g = (papeis) => eta.cols.filter((c) => papeis.includes(c.papel));
     const lemb = (c) => (c.lembrete === '1º e último dia do mês' && (eh1 || ehUlt) ? 'Hoje: ler (1º/último dia do mês)' : c.lembrete === 'leitura mensal' && ehUlt ? 'Hoje: leitura mensal' : c.lembrete ? c.lembrete : '');
-    const visita = g(['hora', 'macro', 'calha', 'horimetro', 'dosador']).map((c) => campo(c, r.v[c.col], { lembrete: lemb(c) })).join('');
+    const visita = g(['hora', 'macro', 'calha', 'horimetro']).map((c) => campo(c, r.v[c.col], { lembrete: lemb(c) })).join('');
+    const dosadores = g(['dosador']).map((c) => campo(c, r.v[c.col])).join('');
     const calha = ETA.colCalha(eta);
     const alt = eta.alteracoes ? `<div class="card"><h2>Alterações de vazão no dia</h2><div class="peq">Só se a vazão foi mudada depois da leitura da visita (até 3).</div>
       <div id="alts" class="lista">${[0, 1, 2].map((i) => { const a = (r.alt || [])[i] || {}; return `<div class="grade2" data-alt="${i}" ${i > 0 && !a.h && !((r.alt || [])[i - 1] || {}).h ? 'hidden' : ''}><label class="campo">${i + 2}ª leitura – hora da mudança<input type="time" class="in" data-alth="${i}" value="${E(a.h || '')}"></label><label class="campo">${i + 2}ª leitura – lâmina d'água<input class="in" data-altl="${i}" inputmode="decimal" value="${a.l === undefined || a.l === null ? '' : E(U.fmtNum(a.l))}"><span class="un">cm</span></label></div>`; }).join('')}</div>
@@ -201,6 +202,7 @@ ROTAS.eta = {
       <div class="grade2">${eta.unidades.length ? `<a class="bt leve" href="#/filtro/${n}">Limpeza / serviço nos filtros</a>` : '<span></span>'}<a class="bt leve" href="#/parada/${n}" style="color:var(--vermelho);border-color:#F3B8B3">Registrar parada da ETA</a></div>
       ${reg}
       <div class="card"><h2>Visita${calha ? ', vazão' : ''}${eta.cols.some((c) => c.papel === 'dosador') ? ' e dosadores' : ''}</h2><div class="grade">${visita}</div>
+      ${dosadores ? `<div class="grade2">${dosadores}</div>` : ''}
       ${calha ? '<div class="vazbox" id="vazbox"></div>' : ''}</div>
       ${retro}${alt}
       <div class="card"><h2>Análises – água tratada</h2><div class="grade4">${analises}</div></div>
