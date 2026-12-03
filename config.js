@@ -284,18 +284,21 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "R",
+     "dens": 1.2,
      "uso": "S"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "T",
+     "dens": 1.2,
      "uso": "U"
     },
     {
      "nome": "Ortopolifosfato",
      "un": "L",
      "rec": "V",
+     "dens": 1,
      "uso": "W"
     }
    ]
@@ -539,12 +542,14 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "Q",
+     "dens": 1.2,
      "uso": "R"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "S",
+     "dens": 1.2,
      "uso": "T"
     }
    ]
@@ -800,12 +805,14 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "R",
+     "dens": 1.2,
      "uso": "S"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "T",
+     "dens": 1.2,
      "uso": "U"
     }
    ]
@@ -1117,24 +1124,28 @@ const CFG = {
      "nome": "Barrilha",
      "un": "kg",
      "rec": "R",
+     "dens": null,
      "uso": "S"
     },
     {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "T",
+     "dens": 1.2,
      "uso": "U"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "V",
+     "dens": 1.2,
      "uso": "W"
     },
     {
      "nome": "Ortopolifosfato",
      "un": "L",
      "rec": "X",
+     "dens": 1,
      "uso": "Y"
     }
    ]
@@ -1378,12 +1389,14 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "Q",
+     "dens": 1.2,
      "uso": "R"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "S",
+     "dens": 1.2,
      "uso": "T"
     }
    ]
@@ -1657,18 +1670,21 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "Q",
+     "dens": 1.2,
      "uso": "R"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "S",
+     "dens": 1.2,
      "uso": "T"
     },
     {
      "nome": "Ortopolifosfato",
      "un": "L",
      "rec": "U",
+     "dens": 1,
      "uso": "V"
     }
    ]
@@ -1978,24 +1994,28 @@ const CFG = {
      "nome": "Ortopolifosfato",
      "un": "L",
      "rec": "R",
+     "dens": 1,
      "uso": "S"
     },
     {
      "nome": "Soda (hidróxido)",
      "un": "L",
      "rec": "T",
+     "dens": 1.5,
      "uso": "U"
     },
     {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "V",
+     "dens": 1.2,
      "uso": "W"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "X",
+     "dens": 1.2,
      "uso": "Y"
     }
    ]
@@ -2262,12 +2282,14 @@ const CFG = {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "S",
+     "dens": 1.1,
      "uso": "T"
     },
     {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "U",
+     "dens": 1.2,
      "uso": "V"
     }
    ]
@@ -2511,12 +2533,14 @@ const CFG = {
      "nome": "Hipoclorito",
      "un": "L",
      "rec": "Q",
+     "dens": 1.2,
      "uso": "R"
     },
     {
      "nome": "Ác. fluossilícico",
      "un": "L",
      "rec": "S",
+     "dens": 1.2,
      "uso": "T"
     }
    ]
