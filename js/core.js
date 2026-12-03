@@ -226,9 +226,17 @@ const Vazao = {
 };
 
 /* ---------- estoque de produtos na ETA ---------- */
+/* recebido entra em kg (bombonas); usado em L (balde). Na ficha o recebido vai em L = kg ÷ densidade (mesma densidade do INTERIOR CONFIG do controle) */
+const Prod = {
+  dens(eta, p) { const o = S.kv.dens && S.kv.dens[eta.n]; return (o && o[p.nome]) || p.dens || null; },
+  daCol(eta, col) { return eta.produtos.find((p) => p.rec === col) || null; },
+  kgParaL(eta, p, kg) { const d = Prod.dens(eta, p); return d ? Math.round((kg / d) * 1000) / 1000 : kg; },
+  kgDe(eta, p, r) { if (r.kg && r.kg[p.rec] !== undefined) return r.kg[p.rec]; const L = r.v[p.rec]; if (L === undefined || L === null) return null; const d = Prod.dens(eta, p); return d ? Math.round(L * d * 1000) / 1000 : L; },
+};
 const Estoque = {
   de(eta, prod, ate) {
-    const ini = (S.kv.estoque[eta.n] || {}); const qtd0 = ini.qtd ? ini.qtd[prod.nome] : undefined;
+    const ini = (S.kv.estoque[eta.n] || {}); const dens = Prod.dens(eta, prod); let qtd0 = ini.qtd ? ini.qtd[prod.nome] : undefined;
+    if (typeof qtd0 === 'number' && dens) qtd0 = qtd0 / dens;   // estoque inicial informado em kg
     const d0 = ini.data || '0000-00-00'; ate = ate || U.hoje();
     let rec = 0, uso = 0, uso30 = 0; const lim30 = U.addDias(ate, -29);
     for (const r of ETA.registrosDe(eta.n)) {
@@ -241,7 +249,7 @@ const Estoque = {
     if (qtd0 === undefined || qtd0 === null || qtd0 === '') return { semInicial: true, consumo };
     const est = qtd0 + rec - uso; const dias = consumo > 0 ? est / consumo : null;
     const L = S.kv.limites; let levar = 0;
-    if (dias !== null && dias <= L.levar) levar = Math.max(0, Math.ceil((L.alvo * consumo - est) / L.arred) * L.arred);
+    if (dias !== null && dias <= L.levar) levar = Math.max(0, Math.ceil(((L.alvo * consumo - est) * (dens || 1)) / L.arred) * L.arred);   // levar em kg (bombonas)
     return { est, consumo, dias, levar, alerta: dias !== null && dias <= L.levar, vermelho: dias !== null && dias <= L.vermelho };
   },
 };

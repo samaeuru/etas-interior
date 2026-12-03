@@ -1,7 +1,7 @@
 /* SAMAE Urussanga – ETAs do Interior • telas */
 'use strict';
 
-const VERSAO = '1.1';
+const VERSAO = '1.3';
 const App = { sujo: false, adminAte: 0, salvarAtual: null, pin: '', pin1: '', etapaPin: 1 };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -41,6 +41,15 @@ function campo(c, val, opts = {}) {
   const lemb = opts.lembrete ? `<span class="lemb">${E(opts.lembrete)}</span>` : '';
   if (c.tipo === 'hora') return `<label class="campo"><span>${E(c.label)}${ob}</span><input type="time" class="in${c.obrig ? ' ob' : ''}" data-campo="${c.col}" value="${E(val || '')}"${opts.dis ? ' disabled' : ''}></label>`;
   return `<label class="campo"><span>${E(c.label)}${ob}</span>${inNum(c.col, val, (c.obrig ? ' ob' : '') + (fora ? ' fora' : '')).replace('<input', opts.dis ? '<input disabled' : '<input')}<span class="un">${E(c.un || '')}</span>${ref}${lemb}</label>`;
+}
+function campoKg(p, kg, label = 'Recebido na ETA') {
+  return `<label class="campo"><span>${E(label)}</span><input class="in" data-kg="${p.rec}" inputmode="decimal" autocomplete="off" value="${kg === null || kg === undefined ? '' : E(U.fmtNum(kg))}"><span class="un">kg</span></label>`;
+}
+function lerKg(eta, p) {
+  const el = $(`[data-kg="${p.rec}"]`); if (!el) return { kg: undefined };
+  const v = U.num(el.value); if (v === null) return { kg: null };
+  if (isNaN(v) || v < 0 || v > 99999) { el.classList.add('erro'); return { erro: `${p.nome} recebido: valor inválido (0 a 99.999 kg)` }; }
+  return { kg: v };
 }
 function lerNum(el, c) {
   const v = U.num(el.value);
@@ -180,9 +189,9 @@ ROTAS.eta = {
     const r = ETA.dia(n, data) || { v: {}, alt: [] };
     const ehUlt = U.ultimoDia(data), eh1 = data.endsWith('-01');
     const g = (papeis) => eta.cols.filter((c) => papeis.includes(c.papel));
-    const lemb = (c) => (c.lembrete === '1º e último dia do mês' && (eh1 || ehUlt) ? 'Hoje: ler (1º/último dia do mês)' : c.lembrete === 'leitura mensal' && ehUlt ? 'Hoje: leitura mensal' : c.lembrete ? c.lembrete : '');
-    const visita = g(['hora', 'macro', 'calha', 'horimetro']).map((c) => campo(c, r.v[c.col], { lembrete: lemb(c) })).join('');
-    const dosadores = g(['dosador']).map((c) => campo(c, r.v[c.col])).join('');
+    const lemb = (c) => (c.lembrete === '1º e último dia do mês' && (eh1 || ehUlt) ? 'Hoje: ler (1º/último dia do mês)' : c.lembrete === 'leitura mensal' && ehUlt ? 'Hoje: leitura mensal' : c.lembrete && !c.label.includes('1º e último') ? c.lembrete : '');
+    const linha = (papeis) => { const cs = g(papeis); return cs.length ? `<div class="${cs.length > 2 ? 'grade' : 'grade2'}">${cs.map((c) => campo(c, r.v[c.col], { lembrete: lemb(c) })).join('')}</div>` : ''; };
+    const lHora = linha(['hora']), lCalha = linha(['calha']), lMacro = linha(['macro']), lHor = linha(['horimetro']), lDos = linha(['dosador']);
     const calha = ETA.colCalha(eta);
     const alt = eta.alteracoes ? `<div class="card"><h2>Alterações de vazão no dia</h2><div class="peq">Só se a vazão foi mudada depois da leitura da visita (até 3).</div>
       <div id="alts" class="lista">${[0, 1, 2].map((i) => { const a = (r.alt || [])[i] || {}; return `<div class="grade2" data-alt="${i}" ${i > 0 && !a.h && !((r.alt || [])[i - 1] || {}).h ? 'hidden' : ''}><label class="campo">${i + 2}ª leitura – hora da mudança<input type="time" class="in" data-alth="${i}" value="${E(a.h || '')}"></label><label class="campo">${i + 2}ª leitura – lâmina d'água<input class="in" data-altl="${i}" inputmode="decimal" value="${a.l === undefined || a.l === null ? '' : E(U.fmtNum(a.l))}"><span class="un">cm</span></label></div>`; }).join('')}</div>
@@ -192,7 +201,8 @@ ROTAS.eta = {
       <div class="grade2" style="align-items:end">${campo(c, r.v[c.col])}<div class="ult">${u ? `Última: ${U.fmtDM(u.data)} às ${E(u.hora)} • ${U.fmtNum(u.min)} min${u.por ? ' • ' + E(u.por) : ''}` : 'Nenhuma retrolavagem lançada ainda.'}</div></div></div>`; })() : '';
     const analises = g(['analise']).map((c) => campo(c, r.v[c.col])).join('');
     const prods = eta.produtos.map((p) => { const cr = eta.cols.find((c) => c.col === p.rec), cu = eta.cols.find((c) => c.col === p.uso);
-      return `<div><div style="font-weight:800;margin-bottom:6px">${E(p.nome)} (${p.un})</div><div class="grade2">${campo({ ...cr, label: 'Recebido na ETA' }, r.v[p.rec])}${campo({ ...cu, label: 'Usado no dia' }, r.v[p.uso])}</div></div>`; }).join('');
+      const rec = Prod.dens(eta, p) ? campoKg(p, Prod.kgDe(eta, p, r)) : campo({ ...cr, label: 'Recebido na ETA' }, r.v[p.rec]);
+      return `<div><div style="font-weight:800;margin-bottom:6px">${E(p.nome)}</div><div class="grade2">${rec}${campo({ ...cu, label: 'Usado no dia' }, r.v[p.uso])}</div></div>`; }).join('');
     const obs = eta.cols.find((c) => c.papel === 'obs');
     const reg = r.em ? `<div class="peq">Lançado por ${E(r.servidor || r.por)} em ${U.fmtData(r.criadoEm || r.em)} às ${U.fmtHora(r.criadoEm || r.em)}${r.hist && r.hist.length ? ` • ${r.hist.length} correção(ões), a última por ${E(r.por)} em ${U.fmtData(r.em)} ${U.fmtHora(r.em)}` : ''}</div>` : '';
     const dd = U.parseData(data);
@@ -201,9 +211,7 @@ ROTAS.eta = {
       <div class="nav"><a class="bt leve peq" href="#/eta/${n}/${U.addDias(data, -1)}">◄</a><div class="dia">${U.semanaLonga[dd.getDay()]}, ${U.fmtData(data)}${data === hoje ? '<small>hoje</small>' : '<small>dia anterior – correção</small>'}</div>${data < hoje ? `<a class="bt leve peq" href="#/eta/${n}/${U.addDias(data, 1)}">►</a>` : '<span style="width:58px"></span>'}</div>
       <div class="grade2">${eta.unidades.length ? `<a class="bt leve" href="#/filtro/${n}">Limpeza / serviço nos filtros</a>` : '<span></span>'}<a class="bt leve" href="#/parada/${n}" style="color:var(--vermelho);border-color:#F3B8B3">Registrar parada da ETA</a></div>
       ${reg}
-      <div class="card"><h2>Visita${calha ? ', vazão' : ''}${eta.cols.some((c) => c.papel === 'dosador') ? ' e dosadores' : ''}</h2><div class="grade">${visita}</div>
-      ${dosadores ? `<div class="grade2">${dosadores}</div>` : ''}
-      ${calha ? '<div class="vazbox" id="vazbox"></div>' : ''}</div>
+      <div class="card"><h2>Visita${calha ? ', vazão' : ''}${eta.cols.some((c) => c.papel === 'dosador') ? ' e dosadores' : ''}</h2>${lHora}${lCalha}${calha ? '<div class="vazbox" id="vazbox"></div>' : ''}${lMacro}${lHor}${lDos}</div>
       ${retro}${alt}
       <div class="card"><h2>Análises – água tratada</h2><div class="grade4">${analises}</div></div>
       <div class="card"><h2>Produtos químicos</h2>${prods}</div>
@@ -237,11 +245,14 @@ async function salvarDia(eta, data) {
   $$('[data-campo]').forEach((el) => el.classList.remove('erro'));
   for (const c of eta.cols) {
     if (c.papel === 'servidor') continue;
+    if (c.papel === 'rec' && Prod.dens(eta, Prod.daCol(eta, c.col))) continue;
     const el = $(`[data-campo="${c.col}"]`); if (!el) continue;
     if (c.tipo === 'hora') { if (el.value) v[c.col] = el.value.slice(0, 5); }
     else if (c.papel === 'obs') { if (el.value.trim()) v[c.col] = el.value.trim(); }
     else { const x = lerNum(el, c); if (x.erro) { erros.push(x.erro); el.classList.add('erro'); } else if (x.v !== null) v[c.col] = x.v; }
   }
+  const kg = {};
+  for (const p of eta.produtos) { if (!Prod.dens(eta, p)) continue; const x = lerKg(eta, p); if (x.erro) erros.push(x.erro); else if (typeof x.kg === 'number') { kg[p.rec] = x.kg; v[p.rec] = Prod.kgParaL(eta, p, x.kg); } }
   for (const c of eta.cols) if (c.obrig && (v[c.col] === undefined)) { erros.push(`${c.label}: obrigatório`); const el = $(`[data-campo="${c.col}"]`); if (el) el.classList.add('erro'); }
   const alt = [];
   if (eta.alteracoes) {
@@ -258,12 +269,13 @@ async function salvarDia(eta, data) {
   if (data === U.hoje() && v.D && U.hmMin(v.D) > U.hmMin(U.agoraHM()) + 5) erros.push('Hora da visita: ainda não chegou essa hora');
   if (erros.length) { await avisar('Confira antes de salvar:\n• ' + erros.join('\n• ')); return false; }
   const id = ETA.idDia(eta.n, data); const ant = S.diario[id];
-  const rec = { id, n: eta.n, data, v, alt, servidor: (ant && ant.servidor) || s.nome, por: s.nome, em: U.agoraISO(), criadoPor: ant ? ant.criadoPor : s.nome, criadoEm: ant ? ant.criadoEm : U.agoraISO(), hist: ant ? ant.hist || [] : [] };
+  const rec = { id, n: eta.n, data, v, kg, alt, servidor: (ant && ant.servidor) || s.nome, por: s.nome, em: U.agoraISO(), criadoPor: ant ? ant.criadoPor : s.nome, criadoEm: ant ? ant.criadoEm : U.agoraISO(), hist: ant ? ant.hist || [] : [] };
   if (ant && ant.v.D === undefined && v.D !== undefined) rec.servidor = s.nome;
   if (ant) {
     const mud = [];
     const todas = new Set([...Object.keys(ant.v), ...Object.keys(v)]);
-    for (const k of todas) if (String(ant.v[k] ?? '') !== String(v[k] ?? '')) { const c = eta.cols.find((x) => x.col === k); const f = (x) => (x === undefined || x === null ? '—' : typeof x === 'number' ? U.fmtNum(x) : x); mud.push(`${c ? c.label : k}: ${f(ant.v[k])} → ${f(v[k])}`); }
+    for (const p of eta.produtos) if (Prod.dens(eta, p)) { const k0 = Prod.kgDe(eta, p, ant), k1 = kg[p.rec] ?? null; if (String(k0 ?? '') !== String(k1 ?? '')) mud.push(`${p.nome} recebido: ${k0 === null ? '—' : U.fmtNum(k0) + ' kg'} → ${k1 === null ? '—' : U.fmtNum(k1) + ' kg'}`); }
+    for (const k of todas) if (!(Prod.daCol(eta, k) && Prod.dens(eta, Prod.daCol(eta, k))) && String(ant.v[k] ?? '') !== String(v[k] ?? '')) { const c = eta.cols.find((x) => x.col === k); const f = (x) => (x === undefined || x === null ? '—' : typeof x === 'number' ? U.fmtNum(x) : x); mud.push(`${c ? c.label : k}: ${f(ant.v[k])} → ${f(v[k])}`); }
     if (JSON.stringify(ant.alt || []) !== JSON.stringify(alt)) mud.push('alterações de vazão');
     if (!mud.length) { toast('Nada mudou.'); ir('#/inicio'); return true; }
     rec.hist = [...rec.hist, { em: rec.em, por: s.nome, mud }];
@@ -375,7 +387,7 @@ ROTAS.receb = {
     const eta = ETA.get(n); const hoje = U.hoje(); const r = ETA.dia(n, hoje) || { v: {} };
     return `${cab2('Produtos químicos – recebido na ETA', eta.nomeFicha)}
     <main data-form="receb"><div class="card"><h2>Recebido hoje (${U.fmtData(hoje)})</h2><div class="grade2">
-      ${eta.produtos.map((p) => campo({ ...eta.cols.find((c) => c.col === p.rec), label: `${p.nome} – recebido` }, r.v[p.rec])).join('')}</div></div></main>
+      ${eta.produtos.map((p) => (Prod.dens(eta, p) ? campoKg(p, Prod.kgDe(eta, p, r), `${p.nome} – recebido`) : campo({ ...eta.cols.find((c) => c.col === p.rec), label: `${p.nome} – recebido` }, r.v[p.rec]))).join('')}</div></div></main>
     ${rodape(ETA.paradaAberta(n) ? `#/bloq/${n}` : `#/eta/${n}`, '<button class="bt pri" data-acao="salvar">Salvar recebido</button>')}`;
   },
   depois(n) {
@@ -383,13 +395,21 @@ ROTAS.receb = {
     App.salvarAtual = async () => {
       const hoje = U.hoje(); const s = Sessao.atual(); const id = ETA.idDia(eta.n, hoje);
       const ant = S.diario[id]; const v = { ...(ant ? ant.v : {}) }; const erros = []; const mud = [];
+      const kgAnt = { ...((ant && ant.kg) || {}) };
       for (const p of eta.produtos) {
+        if (Prod.dens(eta, p)) {
+          const x = lerKg(eta, p); const k0 = ant ? Prod.kgDe(eta, p, ant) : null;
+          if (x.erro) { erros.push(x.erro); continue; }
+          if (String(k0 ?? '') !== String(x.kg ?? '')) mud.push(`${p.nome} recebido: ${k0 === null ? '—' : U.fmtNum(k0) + ' kg'} → ${x.kg === null ? '—' : U.fmtNum(x.kg) + ' kg'}`);
+          if (x.kg === null) { delete v[p.rec]; delete kgAnt[p.rec]; } else { v[p.rec] = Prod.kgParaL(eta, p, x.kg); kgAnt[p.rec] = x.kg; }
+          continue;
+        }
         const c = eta.cols.find((x) => x.col === p.rec); const x = lerNum($(`[data-campo="${p.rec}"]`), c);
         if (x.erro) erros.push(x.erro); else { if (String(v[p.rec] ?? '') !== String(x.v ?? '')) mud.push(`${p.nome} recebido: ${v[p.rec] === undefined ? '—' : U.fmtNum(v[p.rec])} → ${x.v === null ? '—' : U.fmtNum(x.v)}`); if (x.v === null) delete v[p.rec]; else v[p.rec] = x.v; }
       }
       if (erros.length) { await avisar(erros.join('\n')); return false; }
       if (!mud.length) { toast('Nada mudou.'); ir(`#/bloq/${n}`); return true; }
-      const rec = ant ? { ...ant, v, por: s.nome, em: U.agoraISO(), hist: [...(ant.hist || []), { em: U.agoraISO(), por: s.nome, mud }] } : { id, n: eta.n, data: hoje, v, alt: [], servidor: null, por: s.nome, em: U.agoraISO(), criadoPor: s.nome, criadoEm: U.agoraISO(), hist: [] };
+      const rec = ant ? { ...ant, v, kg: kgAnt, por: s.nome, em: U.agoraISO(), hist: [...(ant.hist || []), { em: U.agoraISO(), por: s.nome, mud }] } : { id, n: eta.n, data: hoje, v, kg: kgAnt, alt: [], servidor: null, por: s.nome, em: U.agoraISO(), criadoPor: s.nome, criadoEm: U.agoraISO(), hist: [] };
       await S.salvarDiario(rec); await S.registrar(ant ? 'correcao' : 'lancamento', s.nome, `${eta.nomeFicha} ${U.fmtData(hoje)}: ${mud.join('; ')}`);
       toast('Recebido salvo.'); ir(ETA.paradaAberta(n) ? `#/bloq/${n}` : '#/inicio'); return true;
     };
@@ -430,7 +450,7 @@ ROTAS.panorama = {
     return `${cab2('Panorama das ETAs', dataLonga())}
     <main>
       <div class="kpi"><div><b>${res.operando}</b><span>operando (de 9)</span></div><div><b style="color:${res.paradas ? 'var(--vermelho)' : 'var(--azul)'}">${res.paradas}</b><span>parada(s)</span></div><div><b>${U.fmtNum(total, 1)}</b><span>L/s • ${U.fmtNum(total * 86.4, 0)} m³/dia</span></div><div><b style="color:${lev.length ? 'var(--ambar)' : 'var(--azul)'}">${lev.length}</b><span>produto(s) para levar</span></div></div>
-      <div class="card"><h2>Levar na próxima visita</h2>${lev.length ? `<table class="tb"><tr><th>ETA</th><th>Produto</th><th>Na ETA</th><th>Dura</th><th>Levar</th></tr>${lev.map(({ e, p, x }) => `<tr style="${x.vermelho ? 'color:var(--vermelho);font-weight:700' : ''}"><td>${E(e.nome)}</td><td>${E(p.nome)}</td><td>${U.fmtNum(x.est, 0)} ${p.un}</td><td>${U.fmtNum(x.dias, 0)} d</td><td><b>${U.fmtNum(x.levar, 0)} ${p.un}</b></td></tr>`).join('')}</table>` : '<div class="peq">Nenhum produto com estoque baixo.</div>'}</div>
+      <div class="card"><h2>Levar na próxima visita</h2>${lev.length ? `<table class="tb"><tr><th>ETA</th><th>Produto</th><th>Na ETA</th><th>Dura</th><th>Levar</th></tr>${lev.map(({ e, p, x }) => `<tr style="${x.vermelho ? 'color:var(--vermelho);font-weight:700' : ''}"><td>${E(e.nome)}</td><td>${E(p.nome)}</td><td>${U.fmtNum(x.est, 0)} ${p.un}</td><td>${U.fmtNum(x.dias, 0)} d</td><td><b>${U.fmtNum(x.levar, 0)} kg</b></td></tr>`).join('')}</table>` : '<div class="peq">Nenhum produto com estoque baixo.</div>'}</div>
       ${cards}
     </main>${rodape('#/inicio')}`;
   },
@@ -575,7 +595,7 @@ ADM.estoque = {
       <label class="campo">Arredondar de<input class="in" id="lim-arred" inputmode="decimal" value="${L.arred}"><span class="un">L ou kg</span></label></div></div>
     ${CFG.etas.map((e) => { const x = S.kv.estoque[e.n] || {}; return `<div class="card"><h2>${E(e.nomeFicha)}</h2><div class="grade">
       <label class="campo">Data da contagem<input type="date" class="in" data-est="${e.n}" data-k="data" value="${x.data || ''}"></label>
-      ${e.produtos.map((p) => `<label class="campo">${E(p.nome)}<input class="in" data-est="${e.n}" data-p="${E(p.nome)}" inputmode="decimal" value="${x.qtd && x.qtd[p.nome] !== undefined ? E(U.fmtNum(x.qtd[p.nome])) : ''}"><span class="un">${p.un} na ETA nessa data</span></label>`).join('')}</div></div>`; }).join('')}
+      ${e.produtos.map((p) => `<label class="campo">${E(p.nome)}<input class="in" data-est="${e.n}" data-p="${E(p.nome)}" inputmode="decimal" value="${x.qtd && x.qtd[p.nome] !== undefined ? E(U.fmtNum(x.qtd[p.nome])) : ''}"><span class="un">kg na ETA nessa data</span></label>`).join('')}</div></div>`; }).join('')}
     </main>${rodape('#/admin/menu', '<button class="bt pri" data-acao="salvar">Salvar</button>')}`;
   },
   depois() {
