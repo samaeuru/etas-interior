@@ -1,7 +1,7 @@
 /* SAMAE Urussanga – ETAs do Interior • telas */
 'use strict';
 
-const VERSAO = '1.3';
+const VERSAO = '1.4';
 const App = { sujo: false, adminAte: 0, salvarAtual: null, pin: '', pin1: '', etapaPin: 1 };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -169,7 +169,10 @@ ROTAS.inicio = {
     <main>
       <div class="sessao"><div style="flex:1"><div class="nm">${E(s.nome)}</div><div class="dt">Conectado com PIN • até ${U.fmtHora(s.expira)}, se ninguém mais entrar</div></div>
         <a class="bt leve peq" href="#/login">Trocar servidor</a><button class="bt leve peq" data-acao="sair">Sair</button></div>
-      <a class="item" href="#/panorama" style="border-color:var(--azul)"><span style="font-size:28px">📊</span><span style="flex:1"><span class="nome" style="display:block">Panorama das ETAs</span><span class="peq">${pan.operando} operando • ${pan.paradas} parada(s) • ${pan.levar} produto(s) para levar</span></span><span style="font-size:26px;color:var(--azul)">›</span></a>
+      <div class="grade2">
+        <a class="item" href="#/panorama" style="border-color:var(--azul)"><span style="font-size:28px">📊</span><span style="flex:1"><span class="nome" style="display:block;font-size:19px">Panorama das ETAs</span><span class="peq">${pan.operando} operando • ${pan.paradas} parada(s) • ${pan.levar} p/ levar</span></span></a>
+        <a class="item" href="#/calha" style="border-color:var(--azul)"><span style="font-size:28px">📋</span><span style="flex:1"><span class="nome" style="display:block;font-size:19px">Tabela da calha</span><span class="peq">lâmina (cm) → vazão</span></span></a>
+      </div>
       ${avisos.join('')}
       <div class="card"><h2>Escolha a ETA do lançamento</h2><div class="peq">Hoje: ${lancadas} de 9 lançadas${paradas ? ` • ${paradas} parada(s)` : ''}</div>
         <div class="lista">${sit.map(({ e, s: st }) => `<a class="item${st.cod === 'parada' ? ' parada' : ''}" href="#/${st.cod === 'parada' ? 'bloq' : 'eta'}/${e.n}"><span class="num">ETA ${e.n}</span><span class="nome">${E(e.nome)}</span><span class="tag ${tag(st)}">${E(st.txt)}</span></a>`).join('')}</div>
@@ -452,6 +455,27 @@ ROTAS.panorama = {
       <div class="kpi"><div><b>${res.operando}</b><span>operando (de 9)</span></div><div><b style="color:${res.paradas ? 'var(--vermelho)' : 'var(--azul)'}">${res.paradas}</b><span>parada(s)</span></div><div><b>${U.fmtNum(total, 1)}</b><span>L/s • ${U.fmtNum(total * 86.4, 0)} m³/dia</span></div><div><b style="color:${lev.length ? 'var(--ambar)' : 'var(--azul)'}">${lev.length}</b><span>produto(s) para levar</span></div></div>
       <div class="card"><h2>Levar na próxima visita</h2>${lev.length ? `<table class="tb"><tr><th>ETA</th><th>Produto</th><th>Na ETA</th><th>Dura</th><th>Levar</th></tr>${lev.map(({ e, p, x }) => `<tr style="${x.vermelho ? 'color:var(--vermelho);font-weight:700' : ''}"><td>${E(e.nome)}</td><td>${E(p.nome)}</td><td>${U.fmtNum(x.est, 0)} ${p.un}</td><td>${U.fmtNum(x.dias, 0)} d</td><td><b>${U.fmtNum(x.levar, 0)} kg</b></td></tr>`).join('')}</table>` : '<div class="peq">Nenhum produto com estoque baixo.</div>'}</div>
       ${cards}
+    </main>${rodape('#/inicio')}`;
+  },
+};
+
+/* ---------- tabela de vazão da calha triangular (consulta) ---------- */
+ROTAS.calha = {
+  html() {
+    const n2 = (v, d) => U.fmtNum(v, d);
+    const ult = CFG.etas.filter((e) => ETA.colCalha(e)).map((e) => {
+      const p = ETA.paradaAberta(e.n); const vz = p ? null : Vazao.atual(e);
+      const ok = vz && vz.como && vz.como.startsWith('calha');
+      const val = p ? '<b style="color:var(--vermelho)">PARADA</b>' : ok ? `<b style="color:var(--vermelho);font-size:18px">${n2(vz.ls, 2)} L/s</b><span class="peq">${E(vz.como.replace('calha ', ''))}</span>` : '<span class="peq">sem leitura</span>';
+      return `<div class="cal-eta"><span class="nm">${E(e.nome)}</span>${val}</div>`;
+    }).join('');
+    const T = CFG.calhaTabela; const meio = Math.ceil(T.length / 2);
+    const tab = (rows) => `<div class="cal-tab"><span class="h">cm</span><span class="h">L/s</span><span class="h">m³/h</span><span class="h">m³/dia</span>${rows.map(([cm, ls]) => `<span class="cm">${n2(cm, 0)}</span><span class="ls">${n2(ls, 2)}</span><span>${n2(ls * 3.6, 1)}</span><span>${n2(ls * 86.4, 0)}</span>`).join('')}</div>`;
+    return `${cab2('Tabela de vazão – calha triangular')}
+    <main>
+      <div class="card"><h2>Última leitura</h2><div class="cal-ult">${ult}</div></div>
+      <div class="card"><h2>Lâmina d'água × vazão</h2><div class="cal-duas">${tab(T.slice(0, meio))}${tab(T.slice(meio))}</div>
+        <div class="peq">Vertedor triangular 90° • entre os valores o app interpola</div></div>
     </main>${rodape('#/inicio')}`;
   },
 };
