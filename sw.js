@@ -1,5 +1,5 @@
 /* funciona sem internet: guarda o aplicativo no tablet e atualiza em segundo plano quando houver rede */
-const CACHE = 'samae-interior-v1.4.0';
+const CACHE = 'samae-interior-v1.4.1';
 const ARQS = ['./', 'index.html', 'app.css', 'config.js', 'manifest.webmanifest', 'js/jszip.min.js', 'js/core.js', 'js/exportar.js', 'js/telas.js',
   'img/logo.png', 'img/icone-192.png', 'img/icone-512.png', 'ficha/FICHAS_DIGITAIS_ETAs_INTERIOR_TABLET.xlsx'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQS)).then(() => self.skipWaiting())); });
