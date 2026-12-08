@@ -1,7 +1,7 @@
 /* SAMAE Urussanga – ETAs do Interior • telas */
 'use strict';
 
-const VERSAO = '1.4';
+const VERSAO = '1.4.1';
 const App = { sujo: false, adminAte: 0, salvarAtual: null, pin: '', pin1: '', etapaPin: 1 };
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -556,7 +556,7 @@ ROTAS.admin = {
   html(sub, ...a) {
     if (!sub) {
       App.pin = ''; App.pin1 = ''; App.etapaPin = 1; App.pinNome = '__admin__'; App.pinModo = S.kv.admin ? 'admin' : 'admincriar';
-      return telaPin('Administração', S.kv.admin ? 'PIN de acesso restrito' : 'Primeiro uso', S.kv.admin ? 'Digite o PIN de acesso restrito' : 'Crie o PIN de acesso restrito (chefia)');
+      return telaPin('Administração', S.kv.admin ? 'PIN de acesso restrito' : 'Primeiro uso', S.kv.admin ? 'Digite o PIN de acesso restrito' : 'Crie o PIN de acesso restrito');
     }
     App.adminAte = Date.now() + 5 * 60000;
     return (ADM[sub] || ADM.menu).html(...a);
@@ -587,7 +587,7 @@ ADM.equipe = {
     const pinTxt = (nome) => { const p = S.kv.pins[nome]; if (!p || !p.h) return 'ainda não criado'; return p.refeito ? `refeito pelo servidor em ${U.fmtDM(p.refeito)}` : `criado em ${U.fmtDM(p.criado)}`; };
     return `${cabAdm('Equipe')}<main data-form="equipe"><div class="aviso azul">Mesmo nome e posição do MENU do controle operacional (a posição define a coluna das horas adicionais).</div>
     ${S.kv.equipe.map((e) => `<div class="card" style="gap:8px"><div style="display:flex;gap:12px;align-items:center"><b style="font-size:20px;width:34px">${e.pos}</b><input class="in" data-eq="${e.pos}" data-k="nome" value="${E(e.nome)}" placeholder="— vaga —" style="font-size:19px"></div>
-      <div class="grade" style="align-items:center"><select class="in" data-eq="${e.pos}" data-k="onde" style="height:48px;font-size:16px">${['Interior', 'ETA 1', 'Chefia', 'Laboratório', ''].map((o) => `<option value="${o}"${o === e.onde ? ' selected' : ''}>${o || '—'}</option>`).join('')}</select>
+      <div class="grade" style="align-items:center"><select class="in" data-eq="${e.pos}" data-k="onde" style="height:48px;font-size:16px">${['Interior', 'ETA 1', 'Chefia', 'Laboratório', ''].map((o) => `<option value="${o}"${o === e.onde ? ' selected' : ''}>${o === 'Chefia' ? 'Administração' : o || '—'}</option>`).join('')}</select>
       <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" data-eq="${e.pos}" data-k="ativo" ${e.ativo ? 'checked' : ''} style="width:26px;height:26px"> Ativo</label>
       <span class="peq">PIN: ${pinTxt(e.nome)} ${e.nome && S.kv.pins[e.nome] ? `<button class="bt leve peq" data-acao="apagapin" data-nome="${E(e.nome)}">Apagar PIN</button>` : ''}</span></div></div>`).join('')}
     </main>${rodape('#/admin/menu', '<button class="bt pri" data-acao="salvar">Salvar equipe</button>')}`;
